@@ -1,0 +1,19 @@
+[water_heater]
+devices = ["wh"]
+watts = 4540
+doubt = 5.0
+double = true
+size_tells = true
+
+[dryer]
+watts = 5350
+doubt = 5.0
+double = true
+
+[dryer_low]
+part_of = "dryer"
+watts = 1500
+doubt = 1.5
+
+[ev]
+double = true

@@ -1,0 +1,52 @@
+# Copy to house.toml, or let `uv run python -m nilm.setup` write a first version.
+# One section per appliance; the name in brackets is its permanent id.
+# Only the trained network needs this file. Yours is never committed.
+
+# A load whose power varies. Its labels are your meter's own readings.
+[heat_pump]
+name = "Heat pump"
+devices = ["id-from-your-meter"]  # see data/hist/devices.json; several are added up
+double = true     # 240 V: loads both halves of the supply
+twice = true      # look again once the fixed-power loads are taken away
+shortest = 60     # shortest believable run, seconds
+
+# A load that always draws the same power. Its labels come from jumps in home
+# power of this size; the meter's reading is only a hint.
+[water_heater]
+name = "Water heater"
+devices = ["another-id"]
+watts = 4500      # as measured on the whole home, not as the meter reports it
+doubt = 5.0       # how odd an unexplained jump this big is: 5 for 4 kW and up, 3 around 3 kW, 1.5 below 2 kW
+double = true
+size_tells = true # nothing else here has this power, so a jump alone gives it away
+
+[dryer]
+name = "Dryer"
+devices = ["dryer-id"]
+watts = 5300
+doubt = 5.0
+double = true
+pause = 900       # its heater may rest this long within one load, seconds
+hint_above = 20   # the meter's reading counts as "on" from this many watts
+# meter = "dryer_kwh"  # a real meter to compare with, see ha_export.py
+
+# Another setting of the same machine: learned apart, shown as one.
+[dryer_low]
+name = "Dryer, low heat"
+part_of = "dryer"
+devices = ["dryer-id"]
+watts = 1500
+doubt = 1.5
+hint_above = 20
+
+[oven]
+name = "Oven"
+devices = ["kettle-id"]
+watts = 3000
+doubt = 3.0
+double = true
+pause = 420
+# hint_near = 900 # the meter's hint also counts this many seconds around it
+# veto = 0.2      # let the network overrule a jump less; for loads it rarely saw
+ask = "Oven or cooktop element"  # the meter's name is doubtful: the app asks you, suggesting this
+why = "The meter calls this a kettle, but it draws 3,000 W on 240 V"

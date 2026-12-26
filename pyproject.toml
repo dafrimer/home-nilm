@@ -1,0 +1,48 @@
+[project]
+name = "home-nilm"
+version = "0.1.0"
+description = "Finds which appliances are running from one whole-home power reading, on your own computer"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "sense-energy==0.15.2",
+    "numpy",
+    "pandas>=2.2",
+    "pyarrow",
+    "scipy",
+    "torch>=2.6",
+    "fastapi",
+    "uvicorn",
+    "paho-mqtt>=2",
+    "scikit-learn>=1.9.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "matplotlib",
+    "amqtt>=0.12.2",
+]
+notebooks = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "nbconvert>=7.18.0",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch", marker = "sys_platform != 'darwin'" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,16 @@
+# Yours alone: recordings, trained models, your appliances, passwords
+/data/
+/models/
+/house.toml
+.env
+*.db*
+*.pt
+*.npz
+auth.json
+
+/scratch/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

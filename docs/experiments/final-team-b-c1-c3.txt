@@ -1,0 +1,16 @@
+Scores on 8 days from 2026-12-18, never seen in training:
+                                  F1  prec   rec   MAE W  energy   kWh/d    pred
+Heat pump                       0.96  0.98  0.94   115.8     92%   17.47   15.73
+EV charger                      1.00  1.00  1.00    19.2     97%    7.87    7.85
+Water heater                    1.00  1.00  1.00     0.0    100%    7.26    7.26
+Dryer                           0.98  1.00  0.96     1.6     98%    1.06    1.02
+Dryer, low heat                 0.73  1.00  0.57    23.5     77%    1.23    0.71
+Oven (Sense: Kettle)            1.00  1.00  1.00     0.2    100%    0.86    0.86
+Oven, full power                0.91  1.00  0.84     2.6     91%    0.36    0.31
+Fridge 2                        0.82  0.80  0.83    21.7     80%    1.33    1.33
+Freezer                         0.62  0.81  0.51    16.1     68%    0.60    0.36
+Fridge 3                        0.77  0.79  0.75    10.2     77%    0.52    0.47
+Microwave                       0.52  0.35  1.00     1.6      7%    0.02    0.06
+1 kW load (Sense: Light 3)      0.73  0.58  1.00     1.8     63%    0.06    0.10
+Dryer against its own meter: None
+Its labels against the meter: None

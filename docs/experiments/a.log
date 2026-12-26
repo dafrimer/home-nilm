@@ -1,0 +1,28 @@
+labels ready, 12 appliances
+76 days to train, 4 to validate, 8 to test
+a step 1000: loss 0.3547  score 1.336  F1 heat_pump=0.88 ev=0.00 water_heater=1.00 dryer=0.98 dryer_low=0.02 heater_240v=0.99 heater_240v_high=0.00 fridge_2=0.59 freezer=0.00 fridge_3=0.00 microwave=1.00 light_3=0.93  (111 s)
+a step 2000: loss 0.2601  score 1.471  F1 heat_pump=0.91 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.58 heater_240v=0.99 heater_240v_high=0.00 fridge_2=0.75 freezer=0.08 fridge_3=0.52 microwave=1.00 light_3=0.93  (223 s)
+a step 3000: loss 0.1795  score 1.565  F1 heat_pump=0.93 ev=0.00 water_heater=1.00 dryer=1.00 dryer_low=0.53 heater_240v=0.99 heater_240v_high=0.00 fridge_2=0.82 freezer=0.52 fridge_3=0.76 microwave=1.00 light_3=0.93  (334 s)
+a step 4000: loss 0.1221  score 1.748  F1 heat_pump=0.94 ev=0.00 water_heater=1.00 dryer=0.97 dryer_low=0.53 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.86 freezer=0.70 fridge_3=0.86 microwave=1.00 light_3=0.93  (441 s)
+a step 5000: loss 0.1042  score 1.774  F1 heat_pump=0.94 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.62 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.87 freezer=0.72 fridge_3=0.86 microwave=1.00 light_3=0.93  (550 s)
+a step 6000: loss 0.0526  score 1.774  F1 heat_pump=0.94 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.62 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.87 freezer=0.71 fridge_3=0.87 microwave=1.00 light_3=0.93  (657 s)
+a step 7000: loss 0.0583  score 1.784  F1 heat_pump=0.94 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.65 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.87 freezer=0.69 fridge_3=0.87 microwave=1.00 light_3=0.93  (765 s)
+a step 8000: loss 0.0266  score 1.798  F1 heat_pump=0.94 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.65 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.88 freezer=0.69 fridge_3=0.88 microwave=1.00 light_3=1.00  (873 s)
+a step 9000: loss 0.0285  score 1.797  F1 heat_pump=0.94 ev=0.00 water_heater=0.99 dryer=1.00 dryer_low=0.65 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.88 freezer=0.68 fridge_3=0.88 microwave=1.00 light_3=1.00  (981 s)
+
+Test days (never seen):
+                                  F1  prec   rec   MAE W  energy   kWh/d    pred
+Heat pump                       0.95  0.97  0.94   124.3     91%   17.47   16.07
+EV charger                      0.96  1.00  0.93    49.8     92%    7.87    6.93
+Water heater                    0.99  0.99  0.99     6.2     99%    7.26    7.30
+Dryer                           0.97  0.99  0.96     2.2     97%    1.06    1.04
+Dryer, low heat                 0.90  1.00  0.81    11.6     89%    1.23    1.03
+Oven (Sense: Kettle)            1.00  1.00  1.00     0.2    100%    0.86    0.86
+Oven, full power                0.91  1.00  0.84     2.6     91%    0.36    0.31
+Fridge 2                        0.78  0.75  0.82    25.9     77%    1.33    1.42
+Freezer                         0.58  0.70  0.49    18.5     63%    0.60    0.39
+Fridge 3                        0.73  0.73  0.73    11.9     73%    0.52    0.49
+Microwave                       0.44  0.28  1.00     2.2    -32%    0.02    0.07
+1 kW load (Sense: Light 3)      0.73  0.58  1.00     1.8     63%    0.06    0.10
+Dryer against its own meter: None
+Its labels against the meter: None
