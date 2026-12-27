@@ -2,6 +2,7 @@
 import os
 import sys
 import time
+import tomllib
 import warnings
 from pathlib import Path
 
@@ -27,8 +28,19 @@ plt.rcParams.update({
 
 
 def moment(history_start, text):
-    """Position in a per-second timeline of a local time such as '2026-12-20 16:30'."""
+    """Position in a per-second timeline of a local time such as '2030-01-31 16:30'."""
     return int(time.mktime(time.strptime(text, "%Y-%m-%d %H:%M")) - history_start)
+
+
+def when(name, days_back, at="00:00"):
+    """A moment to look at, as 'YYYY-MM-DD HH:MM': so many days before the end of your
+    history. To choose your own, write name = "2030-01-31 18:00" into notebooks/days.toml,
+    which is never committed, because dates and times show when a home does what."""
+    mine = Path(__file__).with_name("days.toml")
+    if mine.exists() and (own := tomllib.loads(mine.read_text(encoding="utf-8")).get(name)):
+        return own
+    newest = max(f.stem for f in (ROOT / "data" / "hist").glob("20??-??-??.npz"))
+    return f"{np.datetime64(newest) + 1 - days_back} {at}"
 
 
 def clock(start, n, step=1.0):

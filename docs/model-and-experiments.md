@@ -4,8 +4,8 @@ How we turned one number per second (the whole home's power) into separate
 appliances: the standard Seq2Point network, the model we built instead, how both
 learn, everything we tried, and what did not work.
 
-All of this is about **one real home** with a Sense monitor. Numbers, dates and appliance names are that home's;
-its recordings and trained models are not published. Papers are listed in [CREDITS.md](../CREDITS.md).
+All of this is about **one real home** with a Sense monitor. Accuracy is reported here. Dates, amounts of energy,
+recordings and trained models are left out, because they would show how that home lives. Papers are listed in [CREDITS.md](../CREDITS.md).
 
 To learn by doing, open the [notebooks](../notebooks/README.md). They cover the same
 ground step by step. Raw logs of every run are in [experiments/](experiments/).
@@ -49,28 +49,27 @@ ground step by step. Raw logs of every run are in [experiments/](experiments/).
 | | |
 |---|---|
 | Source | Sense monitor, history downloaded from Sense's cloud (`sense_history.py`) |
-| Span | 88 days, September 29 to December 25, 2026 |
+| Span | 88 days in a row |
 | Resolution | 1 value per second, 7.6 million in all; 0.08 % missing |
-| Home | average 1,914 W, peak 24,420 W, 45.9 kWh a day |
 | Labels | Sense's own per-device estimates, repaired (section 3) |
 | Independent truth | the dryer's energy meters and the thermostat, from Home Assistant. Never used in training |
 
 What the model learns:
 
-| Load | Typical W | On, share of time | kWh a day |
-|---|---|---|---|
-| Heat pump | varies, about 2,570 | 15.4 % | 7.47 |
-| EV charger | 9,850 | 1.7 % | 4.08 |
-| Water heater | 4,540 | 5.3 % | 5.82 |
-| Dryer, high heat | 5,350 | 0.7 % | 0.93 |
-| Dryer, low heat | 1,500 | 2.8 % | 1.04 |
-| Oven pulses (Sense calls it "Kettle") | 2,970 | 0.6 % | 0.42 |
-| Oven at full power | 4,380 | 0.8 % | 0.87 |
-| Fridge 2 | 160 | 37 % | 1.44 |
-| Freezer | 65 | 35 % | 0.54 |
-| Fridge 3 | 89 | 29 % | 0.61 |
-| Microwave | 1,190 | 0.2 % | 0.07 |
-| 1 kW load (Sense calls it "Light 3") | 1,000 | 0.4 % | 0.11 |
+| Load | Typical W |
+|---|---|
+| Heat pump | varies, about 2,570 |
+| EV charger | 9,850 |
+| Water heater | 4,540 |
+| Dryer, high heat | 5,350 |
+| Dryer, low heat | 1,500 |
+| Oven pulses (Sense calls it "Kettle") | 2,970 |
+| Oven at full power | 4,380 |
+| Fridge 2 | 160 |
+| Freezer | 65 |
+| Fridge 3 | 89 |
+| Microwave | 1,190 |
+| 1 kW load (Sense calls it "Light 3") | 1,000 |
 
 That the "Kettle" is the oven is our conclusion from its size and rhythm. Nobody has confirmed it.
 
@@ -80,10 +79,10 @@ moment of training), then test days.
 
 | Used for | Train until | Validate | Test |
 |---|---|---|---|
-| Round 1 (`v…`, `w…`, first Seq2Point) | Nov 24 | Nov 25 to Dec 3 (9 days) | Dec 4 to 25 (22 days) |
-| Rounds 2 and 3 (`r…`, `t…`, `a` to `c3`, second Seq2Point) | Dec 13 (76 days) | Dec 14 to 17 (4 days) | Dec 18 to 25 (8 days) |
+| Round 1 (`v…`, `w…`, first Seq2Point) | 57 days | the next 9 days | the last 22 days |
+| Rounds 2 and 3 (`r…`, `t…`, `a` to `c3`, second Seq2Point) | 76 days | the next 4 days | the last 8 days |
 
-There was no EV charging on the validation days, so the EV shows F1 = 0 in every training log
+A load that happens not to run in the few validation days shows F1 = 0 in the training logs
 and is left out of the selection score.
 
 ## 3. Labels: deciding what the truth is
@@ -120,8 +119,8 @@ The watts of a run are its own measured jumps, or the typical value.
 For the other loads (heat pump, EV, fridges, freezer) there is nothing to check against, so
 Sense's readings are used, multiplied by the measured ratio where it differs from 1.
 
-**Is the repair any good?** Against the dryer's own meter, November 1 to December 25: Sense
-finds 31.5 of 110.7 kWh; our labels find 88.2.
+**Is the repair any good?** Against the dryer's own meter, over eight weeks: Sense
+finds 28 % of its energy; our labels find 80 %.
 
 ## 4. Seq2Point: the whole model
 
@@ -259,13 +258,13 @@ Nothing is left to validate them with, so their last copy is kept, and the app s
 | MAE | average error in watts |
 | Energy | 1 − Σ\\|error\\| ÷ (2 × Σ true): share of energy in the right second; below 0 is worse than predicting nothing |
 
-We do not use accuracy. The microwave is off 99.8 % of the time, so "always off" would score 99.8 %.
+We do not use accuracy. A microwave is off more than 99 % of the time, so "always off" would score over 99 %.
 
 ## 7. Experiments
 
 F1 on test days. Compare **only within a table**: test days and labels differ between tables.
 
-### Round 1: size, context, amount of data (test December 4 to 25)
+### Round 1: size, context, amount of data (22 test days)
 
 | Run | Days | Steps | What was new |
 |---|---|---|---|
@@ -300,7 +299,7 @@ even here small differences mean little.)
 - **Wider network**: slower, no consistent gain. **Longer window**: no consistent gain.
 - **Weaker veto** (`v2`): microwave 0.64 → 0.81 and 1 kW load 0.32 → 0.88. The network had been overruling clear jumps.
 
-### Round 2: varying strength, second look (test December 18 to 25, older labels)
+### Round 2: varying strength, second look (8 test days, older labels)
 
 | Run | Settings |
 |---|---|
@@ -371,7 +370,7 @@ After this round the labels were improved: Sense's vote now counts per 150 s ins
 
 ### What each part adds
 
-The final team on December 18 to 25 ([ablation.txt](experiments/ablation.txt)):
+The final team on the same eight test days ([ablation.txt](experiments/ablation.txt)):
 
 | Load | Jumps alone | Networks alone (team) | + jump decoder | + second look |
 |---|---|---|---|---|
@@ -407,7 +406,7 @@ miss rare loads. Together they cover each other. The second look adds about 0.01
 
 ## 8. Final results
 
-All trained on data up to December 13 and tested on December 18 to 25, days that no model here had seen.
+All trained on 76 days and tested on eight later ones that no model here had seen.
 
 | Load | Seq2Point | Seq2Point + jumps | Our best single (`c3`) | **Our team** |
 |---|---|---|---|---|
@@ -430,16 +429,16 @@ How to read this:
 - **Heaters** (water heater, dryer, oven): given the jump check, both networks do well. Their labels
   come from the same decoder, so these scores flatter both.
 - **Heat pump, EV, fridges, freezer**: no jump check applies here, so this is the honest contest between the networks.
-- **EV**: a car charges about once in ten days, so its score rests on very few charges.
+- **Rare loads** (EV, microwave, 1 kW load): these scores rest on few runs.
 - Some choices (team, veto, second look) were made after seeing these days, so expect a little less on new ones.
 
 **Independent checks** (`uv run python -m nilm.check`):
 
 | Check | Sense | Our held-back team |
 |---|---|---|
-| Heat pump against the thermostat, 7.8 days, F1 | 0.949 | 0.953 |
-| Dryer load on December 25, meter 6.6 kWh | | 4.6 kWh |
-| Dryer load on December 22, meter 4.4 kWh, everything else running too | | 0.9 to 3.6 kWh, depending on where the recording starts |
+| Heat pump against the thermostat, F1 | 0.949 | 0.953 |
+| A dryer load on high heat, share of the metered energy | | 70 % |
+| A dryer load on low heat with everything else running too | | 20 to 82 %, depending on where the recording starts |
 
 Our heat pump timing is as good as Sense's, not better. The model learned from Sense's labels, so that was to be expected.
 
@@ -486,13 +485,13 @@ We tested the judge before trusting it:
 | Simulated models of equal quality, 250 contests | a 90% rule let 9% through, the 95% rule 4% |
 | Simulated models, one missing 15% of runs and the other 25% | the better one is recognised in 84% of contests |
 
-Then a rehearsal with one network per side. The old one learned until November 14 and the new one until December 12.
+Then a rehearsal with one network per side. The new one learned from four more weeks than the old one.
 Both were judged on the two weeks after that ([log](experiments/upkeep.txt)):
 
 | Appliance | Old F1 | New F1 |
 | --- | --- | --- |
 | Heat pump | 0.92 | 0.94 |
-| EV charger (ran on one day) | 0.92 | 0.97 |
+| EV charger | 0.92 | 0.97 |
 | Dryer | 0.96 | 0.99 |
 | Fridge 2 | 0.75 | 0.80 |
 | Fridge 3 | 0.67 | 0.81 |
@@ -531,21 +530,21 @@ uv run --group notebooks jupyter lab notebooks
 Seq2Point (about 16 minutes on an RTX 3090 Ti), scored without and with jumps:
 
 ```powershell
-uv run python -m nilm.seq2point --validate-from 2026-12-14 --test-from 2026-12-18
+uv run python -m nilm.seq2point
 ```
 
 Our three networks (change `--name` to keep the present ones):
 
 ```powershell
-uv run python -m nilm.train --name my-b --steps 9000 --clean 0.5 --seed 1 --validate-from 2026-12-14 --test-from 2026-12-18
+uv run python -m nilm.train --name my-b --steps 9000 --clean 0.5 --seed 1
 ```
 
 ```powershell
-uv run python -m nilm.train --name my-c1 --steps 9000 --clean 0 --drop 0.2 --validate-from 2026-12-14 --test-from 2026-12-18
+uv run python -m nilm.train --name my-c1 --steps 9000 --clean 0 --drop 0.2
 ```
 
 ```powershell
-uv run python -m nilm.train --name my-c3 --steps 9000 --clean 0 --drop 0.2 --stretch 0.2 --validate-from 2026-12-14 --test-from 2026-12-18
+uv run python -m nilm.train --name my-c3 --steps 9000 --clean 0 --drop 0.2 --stretch 0.2
 ```
 
 The two studies, under a minute each:

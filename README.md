@@ -232,33 +232,34 @@ uv run python -m nilm.upkeep undo
 ## How good is it
 
 Measured in one real home: trained on 76 days, scored on eight later days against the corrected
-labels. Yours will differ. F1 is 1.00 when every second is right.
+labels. Yours will differ. F1 is 1.00 when every second is right. The last column is the share of an
+appliance's energy put in the right second.
 
-| Appliance | F1 | Energy, kWh a day: labels / model |
+| Appliance | F1 | Energy placed |
 | --- | --- | --- |
-| EV charger | 1.00 | 7.9 / 7.9 |
-| Water heater | 1.00 | 7.3 / 7.3 |
-| Oven elements (3 kW) | 1.00 | 0.9 / 0.9 |
-| Dryer, high heat | 0.98 | 1.1 / 1.0 |
-| Heat pump | 0.96 | 17.5 / 15.7 |
-| Oven at full power | 0.91 | 0.4 / 0.3 |
-| Fridge 2 | 0.82 | 1.3 / 1.3 |
-| Fridge 3 | 0.77 | 0.5 / 0.5 |
-| Dryer, low heat | 0.72 to 0.90 | 1.2 / 0.7 to 1.0 |
-| 1 kW load | 0.73 | 0.06 / 0.10 |
-| Freezer | 0.62 | 0.6 / 0.4 |
-| Microwave | 0.52 | 0.02 / 0.06 |
+| EV charger | 1.00 | 97% |
+| Water heater | 1.00 | 100% |
+| Oven elements (3 kW) | 1.00 | 100% |
+| Dryer, high heat | 0.98 | 98% |
+| Heat pump | 0.96 | 92% |
+| Oven at full power | 0.91 | 91% |
+| Fridge 2 | 0.82 | 80% |
+| Fridge 3 | 0.77 | 77% |
+| Dryer, low heat | 0.72 to 0.90 | 77% |
+| 1 kW load | 0.73 | 63% |
+| Freezer | 0.62 | 68% |
+| Microwave | 0.52 | 7% |
 
 - The labels come from Sense, corrected by the same jump decoder the model
   uses, so scores for fixed-power appliances (water heater, dryer, oven) are
   partly circular. `nilm.check` is the independent test: against the thermostat
-  the heat pump scores 0.95, the same as Sense itself (8 days).
+  the heat pump scores 0.95, the same as Sense itself.
 - Some settings were chosen after seeing scores on these days, so expect
   slightly less on new ones.
 - The oven was identified by its size and rhythm, not confirmed by anyone.
 - When the heat pump, oven, cooktop and EV overlap, a smaller load can be lost:
-  on one evening the model found between 0.9 and 3.6 of a 4.4 kWh
-  dryer load, depending only on where the recording it was given started.
+  the model found between 20 and 82% of one dryer load, depending only on
+  where the recording it was given started.
 - The last minute or so of the live view is less certain than the history,
   because the model has not yet seen what comes next: 0.90 for the heat pump
   20 seconds behind. Energy is therefore counted ten minutes late.
@@ -329,6 +330,12 @@ that strips outputs from commits (your copies keep theirs):
 
 ```powershell
 python tools/strip_notebook.py --install
+```
+
+A second check stops a commit that holds calendar dates, addresses or your meter's device ids:
+
+```powershell
+python tools/check_private.py --install
 ```
 
 ## Contributing

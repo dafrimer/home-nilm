@@ -1,15 +1,22 @@
-"""What does each part of the finished model add? Scores on December 18-25, 2026.
+"""What does each part of the finished model add?
 
-    uv run python docs/experiments/ablation.py
+    uv run python docs/experiments/ablation.py [YYYY-MM-DD]
+
+Scores the days from that date on; by default the newest eight. The models must
+not have seen them.
 """
+import sys
+from pathlib import Path
+
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from nilm import data, labels, train
 from nilm.decode import decode
 from nilm.install import team
 
-h = data.load("2026-12-10")
-truth, t = train.build_truth(h), train.day_index(h, "2026-12-18")
+h = data.load()
+truth, t = train.build_truth(h), train.day_index(h, train.split(h, test_from=(sys.argv[1:] or [None])[0])[1])
 mains, real = h.mains[t:], train.cut_truth(truth, t, len(h))
 full = team(["b", "c1", "c3"])
 keys = [x.key for x in full.targets]

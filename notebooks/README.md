@@ -24,8 +24,9 @@ training (16 minutes, and 16 to 24).
 - They never change the app, its database or its models. Anything you train goes to `models/learn/`.
 - They need your own data: `data/hist` and `house.toml` (all), trained `models/` (4 and 5), `data/ha/truth.json`
   (2 and 5, optional cells), `data/timeline` (6) and a live recording (7). The main [README](../README.md) says how to get each.
-- **They were written about one home**, a Sense monitor and twelve appliances. To follow along with yours, change the dates and
-  the appliance names in the cells; the text describes what that home showed.
+- **They were written about one home**, a Sense monitor and twelve appliances. To follow along with yours, change
+  the appliance names in the cells; the text describes what that home showed. The cells look at days counted back from
+  your newest; to pick others, put them in `notebooks/days.toml` (see `when` in `helpers.py`), which git ignores.
 - They are published without outputs, because outputs show how a home uses power. Yours do too: turn on the filter
   described under *Privacy* in the README before you commit any.
 

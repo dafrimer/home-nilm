@@ -6,14 +6,14 @@ early step 4000: loss 0.0287  score 1.258  F1 heat_pump=0.93 ev=0.00 water_heate
 early step 5000: loss 0.0117  score 1.269  F1 heat_pump=0.93 ev=0.00 water_heater=0.92 dryer=0.66 heater_240v=0.80 fridge_2=0.72 freezer=0.52 fridge_3=0.72 microwave=0.00 light_3=0.04  (342 s)
 
 Test days (never seen):
-                                  F1  prec   rec   MAE W  energy   kWh/d    pred
-Heat pump                       0.93  0.97  0.89   172.3     88%   16.69   13.54
-EV charger                      0.93  0.97  0.90    86.9     85%    7.00    5.74
-Water heater                    0.82  0.75  0.91   141.7     78%    7.81    8.26
-Dryer                           0.41  0.91  0.26    45.9     46%    1.02    1.70
-240 V element (Sense: Kettle)   0.74  0.72  0.75    40.2     61%    1.23    1.30
-Fridge 2                        0.63  0.64  0.61    41.6     63%    1.35    1.22
-Freezer                         0.43  0.58  0.35    24.3     54%    0.64    0.33
-Fridge 3                        0.48  0.52  0.44    20.4     53%    0.52    0.39
-Microwave                       0.00  0.00  0.00     2.3     49%    0.05    0.00
-1 kW load (Sense: Light 3)      0.08  0.50  0.04     4.7     49%    0.11    0.01
+                                  F1  prec   rec  energy
+Heat pump                       0.93  0.97  0.89     88%
+EV charger                      0.93  0.97  0.90     85%
+Water heater                    0.82  0.75  0.91     78%
+Dryer                           0.41  0.91  0.26     46%
+240 V element (Sense: Kettle)   0.74  0.72  0.75     61%
+Fridge 2                        0.63  0.64  0.61     63%
+Freezer                         0.43  0.58  0.35     54%
+Fridge 3                        0.48  0.52  0.44     53%
+Microwave                       0.00  0.00  0.00     49%
+1 kW load (Sense: Light 3)      0.08  0.50  0.04     49%

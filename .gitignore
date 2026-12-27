@@ -2,6 +2,7 @@
 /data/
 /models/
 /house.toml
+/notebooks/days.toml
 .env
 *.db*
 *.pt

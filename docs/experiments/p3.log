@@ -11,18 +11,16 @@ p3 step 8000: loss 0.0497  score 1.942  F1 heat_pump=0.98 ev=0.00 water_heater=1
 p3 step 9000: loss 0.0595  score 1.945  F1 heat_pump=0.98 ev=0.00 water_heater=1.00 dryer=0.97 dryer_low=0.99 heater_240v=1.00 heater_240v_high=1.00 fridge_2=0.99 freezer=0.92 fridge_3=0.98 microwave=1.00 light_3=0.93  (1437 s)
 
 Test days (used in training!):
-                                  F1  prec   rec   MAE W  energy   kWh/d    pred
-Heat pump                       0.98  0.99  0.97    81.8     94%   17.47   16.51
-EV charger                      1.00  1.00  1.00    11.8     98%    7.87    7.74
-Water heater                    1.00  1.00  1.00     0.0    100%    7.26    7.26
-Dryer                           1.00  1.00  1.00     0.0    100%    1.06    1.06
-Dryer, low heat                 0.99  1.00  0.97     2.3     98%    1.23    1.21
-Oven (Sense: Kettle)            1.00  1.00  1.00     0.2    100%    0.86    0.86
-Oven, full power                0.91  1.00  0.84     2.6     91%    0.36    0.31
-Fridge 2                        0.97  0.97  0.98     4.4     96%    1.33    1.32
-Freezer                         0.94  0.96  0.92     4.4     91%    0.60    0.55
-Fridge 3                        0.97  0.97  0.96     2.1     95%    0.52    0.51
-Microwave                       0.52  0.35  1.00     1.6      7%    0.02    0.06
-1 kW load (Sense: Light 3)      0.73  0.58  1.00     1.8     63%    0.06    0.10
-Dryer against its own meter: None
-Its labels against the meter: None
+                                  F1  prec   rec  energy
+Heat pump                       0.98  0.99  0.97     94%
+EV charger                      1.00  1.00  1.00     98%
+Water heater                    1.00  1.00  1.00    100%
+Dryer                           1.00  1.00  1.00    100%
+Dryer, low heat                 0.99  1.00  0.97     98%
+Oven (Sense: Kettle)            1.00  1.00  1.00    100%
+Oven, full power                0.91  1.00  0.84     91%
+Fridge 2                        0.97  0.97  0.98     96%
+Freezer                         0.94  0.96  0.92     91%
+Fridge 3                        0.97  0.97  0.96     95%
+Microwave                       0.52  0.35  1.00      7%
+1 kW load (Sense: Light 3)      0.73  0.58  1.00     63%
