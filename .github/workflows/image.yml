@@ -1,0 +1,26 @@
+name: Image
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, .dockerignore, deploy/**, nilm/**, sense_*.py, uv.lock, pyproject.toml, .github/workflows/image.yml]
+  pull_request:
+    paths: [Dockerfile, .dockerignore, deploy/**, uv.lock, .github/workflows/image.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t "$IMAGE" .
+      - run: sh deploy/test.sh "$IMAGE"
+      - if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

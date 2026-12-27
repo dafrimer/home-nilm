@@ -8,6 +8,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("NILM_DATA", ROOT / "data"))
+MODELS = Path(os.environ.get("NILM_MODELS", ROOT / "models"))
 HIST = DATA / "hist"
 TRUTH = DATA / "ha" / "truth.json"  # real meters to compare with, if you have any
 DAY = 86400

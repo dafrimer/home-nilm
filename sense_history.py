@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import datetime as dt
 import json
+import os
 import time
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from sense_energy import ASyncSenseable
 import sense_logger as sl
 
 BASE = "https://api.sense.com/apiservice/api/v1/"
-OUT = Path(__file__).parent / "data" / "hist"
+OUT = Path(os.environ.get("NILM_DATA", Path(__file__).parent / "data")) / "hist"
 DAY = 86400
 DEVICE_CHUNK = 43200  # the most seconds Sense returns for a device at once
 MIN_KWH = 0.003  # a device below this for the day was not really used

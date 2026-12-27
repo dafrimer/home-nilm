@@ -18,7 +18,7 @@ from torch import nn
 from . import data, house, labels, store
 from .model import WINDOW, Model, Net, Target, default_device, features, fold
 
-MODELS = data.ROOT / "models"
+MODELS = data.MODELS
 TEST_DAYS, VALIDATE_DAYS = 8, 4  # the newest days, held back unless you say otherwise
 
 # What the network learns. Those in labels.ELEMENTS get their labels from jumps in

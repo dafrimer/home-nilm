@@ -1,0 +1,12 @@
+# Only what is named here can end up in the image, so nothing of your home can.
+*
+!nilm/*.py
+!nilm/*.html
+!sense_logger.py
+!sense_history.py
+!house.example.toml
+!pyproject.toml
+!uv.lock
+!LICENSE
+!CREDITS.md
+!deploy/start.sh

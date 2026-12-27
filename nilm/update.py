@@ -16,7 +16,7 @@ import time
 
 from . import data, store
 
-FETCH = ["uv", "run", "sense_history.py", "--days", "14"]
+FETCH = [sys.executable, "sense_history.py", "--days", "14"]
 # Each step is a program of its own, so nothing stays in (graphics) memory all day.
 UPKEEP = [sys.executable, "-m", "nilm.upkeep", "auto"]
 BUILD = [sys.executable, "-m", "nilm.build"]

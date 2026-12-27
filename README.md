@@ -229,6 +229,38 @@ uv run python -m nilm.upkeep retrain
 uv run python -m nilm.upkeep undo
 ```
 
+## Run it on a server
+
+The [Dockerfile](Dockerfile) makes one image for all three programs, without root and for x86 processors. Everything
+it keeps is in `/state`: the login, recordings, `models/` and `house.toml`. Put that on a local disk, not a network
+share, because the programs share SQLite files. Give all three the same volume:
+
+```powershell
+docker build -t home-nilm .
+```
+
+```powershell
+docker run -it --rm -v home-nilm:/state home-nilm login
+```
+
+```powershell
+docker run -d --name nilm-record --restart unless-stopped -v home-nilm:/state home-nilm record
+```
+
+```powershell
+docker run -d --name nilm-update --restart unless-stopped -e TZ=Etc/UTC -v home-nilm:/state home-nilm update
+```
+
+```powershell
+docker run -d --name nilm-app --restart unless-stopped -e TZ=Etc/UTC -p 127.0.0.1:8765:8765 -v home-nilm:/state home-nilm app
+```
+
+Set `TZ` to your own time zone. **The app has no login**, and it shows when people are home. Never put it on the
+internet; let a VPN or a proxy with a login guard it.
+
+A new model needs an NVIDIA card. Without one the nightly job skips that step, so train on another computer and copy
+`models/current.pt` over. The app picks it up by itself.
+
 ## How good is it
 
 Measured in one real home: trained on 76 days, scored on eight later days against the corrected

@@ -151,7 +151,7 @@ def save_taught(db, sig, found, start, end):
 
 def found(name="current"):
     """Path of a trained model, or None when there is none yet."""
-    path = data.ROOT / "models" / f"{name}.pt"
+    path = data.MODELS / f"{name}.pt"
     if path.exists():
         return path
     if name != "current":
