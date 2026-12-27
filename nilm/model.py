@@ -143,8 +143,22 @@ class Model:
         """The appliances a person would recognise."""
         return [t for t in self.targets if t.key not in PART_OF]
 
-    def estimate(self, mains):
-        """Watts for each appliance in `shown`, never adding up to more than the home uses."""
+    def estimate(self, mains, days=30):
+        """Watts for each appliance in `shown`, never adding up to more than the home uses.
+
+        Works through long histories a month at a time, so that memory does not grow
+        with them. A day of overlap gives each piece the context it needs, and pieces
+        start where a window of the network would, so the answers stay the same.
+        """
+        step = self.window // 2
+        piece, margin = days * 86400 // step * step, 86400 // step * step
+        out = np.zeros((len(self.shown), len(mains)), np.float32)
+        for a in range(0, len(mains), piece):
+            first, last = max(0, a - margin), a + piece
+            out[:, a:last] = self._estimate(mains[first : last + margin])[:, a - first : last - first]
+        return out
+
+    def _estimate(self, mains):
         watts, _ = self.predict(mains)
         out = fold(self.targets, watts)
         over = out.sum(0) / np.maximum(np.nan_to_num(mains), 1)
@@ -210,11 +224,18 @@ class Team(Model):
 
     @staticmethod
     def _ask(members, mains, batch):
-        # Watts are averaged over the members that think it is on.
-        pairs = [m.guess(mains, batch) for m in members]
-        on = np.mean([p for _, p in pairs], 0)
-        votes = np.sum([p >= 0.5 for _, p in pairs], 0)
-        watts = np.sum([w for w, _ in pairs], 0) / np.maximum(votes, 1)
+        # Watts are averaged over the members that think it is on. Added up one member
+        # at a time: over months of seconds each answer is hundreds of megabytes.
+        watts, on = members[0].guess(mains, batch)
+        votes = (on >= 0.5).astype(np.float32)
+        for m in members[1:]:
+            w, p = m.guess(mains, batch)
+            watts += w
+            on += p
+            votes += p >= 0.5
+            del w, p
+        on /= len(members)
+        watts /= np.maximum(votes, 1, out=votes)
         watts[on < 0.5] = 0
         return watts, on
 
