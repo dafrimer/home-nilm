@@ -64,10 +64,11 @@ uv run sense_history.py --days 30
 uv run python -m nilm.build
 ```
 
-After that, once a day, or `--daily` to leave it running:
+After that, leave this running. It fetches new days every night at 01:30 and rebuilds the history
+(without `--daily` it does so once):
 
 ```powershell
-uv run python -m nilm.update
+uv run python -m nilm.update --daily
 ```
 
 > Sense has no official public API. The adapter uses the same one as its app, through the
@@ -169,7 +170,7 @@ uv run python -m nilm.train --name a --steps 9000 --clean 0 --drop 0.2 --stretch
 ```
 
 The newest 8 days are held back, so the printed scores are for days the model never saw.
-If you like them, put the model to use and restart the app:
+If you like them, put the model to use; a running app switches to it by itself:
 
 ```powershell
 uv run python -m nilm.install a
@@ -186,6 +187,47 @@ model cannot be judged fairly on days it has learned from.
 
 Only training needs the graphics card. The app itself runs on the processor too: with three
 networks an update takes about 0.2 s on a desktop computer.
+
+## Keep the model up to date
+
+Homes change: a new water heater, a first summer, a meter that renames a device. With a trained
+model, `nilm.update --daily` also looks after it, and the Devices page shows how it is doing.
+
+| When | What | Then |
+|---|---|---|
+| nightly | fetch new days, rebuild the history | the app shows when this has failed for three days |
+| weekly | score the model on days it has never seen | you are told which devices it recognises less well |
+| every four weeks | train a new model and let it compete with the old one | the winner is used; the app switches without a restart |
+
+- **A fair contest.** Both models are judged on the newest 14 days, which neither has seen. The new
+  one must have had at least 14 other new days to learn from, so the first contest comes four weeks
+  after you trained. What wins is installed exactly as it was tested.
+- **Winning by luck is not enough.** The 14 days are redrawn at random thousands of times, and the
+  new model has to win 95% of those redraws, without becoming clearly worse at any one appliance.
+  In simulations about 1 in 20 equally good models still got through.
+- **Does it help?** In a rehearsal, a network with four more weeks of history scored 0.907 against 0.864 on the
+  two weeks after; the fridges gained most. See [the document](docs/model-and-experiments.md#9-beyond-the-network).
+- **Your word counts.** Runs you marked right or wrong correct the labels, in training and in the contest.
+- **It refuses to learn nonsense.** When the meter stops reporting a device that the model still
+  sees running, retraining waits until `house.toml` names the device's new id. Otherwise the
+  new model would learn that your fridge is always off.
+- An appliance used daily that nobody sees any more is mentioned: if you replaced it, put its new
+  power in `house.toml`.
+
+A retraining takes about an hour on an RTX 3090 Ti and needs an NVIDIA card; without one only the
+other jobs run. To do any of it by hand, or to go back to the model from before:
+
+```powershell
+uv run python -m nilm.upkeep check
+```
+
+```powershell
+uv run python -m nilm.upkeep retrain
+```
+
+```powershell
+uv run python -m nilm.upkeep undo
+```
 
 ## How good is it
 
@@ -267,13 +309,13 @@ uv run --group notebooks jupyter lab notebooks
 | `live` | appliance: newest watts, on/off, running kWh total |
 | `answer` | decision you made, so a rebuild never loses it |
 | `signature` | device you taught: watts at each setting, half of the supply |
-| `setting` | setting of the app, such as the price |
+| `setting` | setting of the app, such as the price, and the results of the last check and contest |
 
 `usage` rows with the id `_home` are the whole home. Raw recordings of lessons
 are kept in `data/lessons/`.
 
 The same data as JSON: `/api/appliances`, `/api/appliances/<id>/runs`,
-`/api/usage?days=30`, `/api/power?start=…&end=…`, `/api/status`. Full list at
+`/api/usage?days=30`, `/api/power?start=…&end=…`, `/api/status`, `/api/model`. Full list at
 http://localhost:8765/docs.
 
 ## Privacy

@@ -471,6 +471,39 @@ ones were yours. Tested with simulated devices in real recordings, 30 lessons ea
 | Lamp, 60 W | 50 % | 70 % |
 | Fan, 40 / 60 / 90 W | 13 % | 10 % |
 
+**Keeping the model up to date** (`nilm/upkeep.py`). Every four weeks a new team is trained and judged against the one in
+use, on 14 days neither has seen. The score is half the average F1 of the appliances that ran and half the share of energy
+put in the right second. Because 14 days are few, they are redrawn at random 4,000 times. The new team has to win 95% of
+the redraws and may not be clearly worse at any appliance.
+
+We tested the judge before trusting it:
+
+| Contest | Result |
+| --- | --- |
+| A model against itself | never wins |
+| `c1` against `c3`, two single networks | neither replaces the other (0.861 and 0.885, 80% of redraws) |
+| `b` or `c1` against the team of three | the team wins 100% of redraws |
+| Simulated models of equal quality, 250 contests | a 90% rule let 9% through, the 95% rule 4% |
+| Simulated models, one missing 15% of runs and the other 25% | the better one is recognised in 84% of contests |
+
+Then a rehearsal with one network per side. The old one learned until November 14 and the new one until December 12.
+Both were judged on the two weeks after that ([log](experiments/upkeep.txt)):
+
+| Appliance | Old F1 | New F1 |
+| --- | --- | --- |
+| Heat pump | 0.92 | 0.94 |
+| EV charger (ran on one day) | 0.92 | 0.97 |
+| Dryer | 0.96 | 0.99 |
+| Fridge 2 | 0.75 | 0.80 |
+| Fridge 3 | 0.67 | 0.81 |
+| Freezer | 0.58 | 0.65 |
+| Microwave | 0.83 | 0.97 |
+| Water heater, oven, 1 kW load | 0.99, 0.99, 0.83 | the same |
+| **Score** | **0.864** | **0.907** |
+
+The new one won every redraw. That does not say how fast a model goes stale: the new one had 28 more days on top of 46, so
+part of the gain is simply more data, and there was one training run per side. Expect less from later retrainings.
+
 ## 10. Mistakes we made and found
 
 - **We compared unfairly.** Our model was first compared with a Seq2Point that lacked the jump check. With it, the gap on heaters nearly
@@ -526,7 +559,7 @@ uv run python docs/experiments/alignment.py
 ```
 
 Results will differ a little, since GPU arithmetic is not exactly repeatable. To put new models into the app, see
-*Retraining* in the [README](../README.md).
+*Train a model for your home* in the [README](../README.md).
 
 ## 12. What to try next
 
@@ -534,4 +567,4 @@ Results will differ a little, since GPU arithmetic is not exactly repeatable. To
 2. **Better labels for the heat pump.** Combining Sense with the thermostat could beat Sense, which is the present ceiling.
 3. **Both supply halves as input.** The live recorder stores them, the history does not. After some weeks of recording, 120 V and
    240 V loads would be far easier to tell apart.
-4. **Your confirmations as labels.** Devices you teach or name in the app are the only truth that does not come from Sense.
+4. **Your confirmations as labels.** Runs you mark right or wrong now correct the labels; devices you teach do not feed the network yet.

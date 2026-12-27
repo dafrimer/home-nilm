@@ -59,6 +59,9 @@ source.save_names({})              # once
 
 A meter with no history to download can build it by saving its own live readings, one day at a time.
 
+The nightly job runs the Sense download. Give it yours with
+`uv run python -m nilm.update --daily --fetch "uv run my_history.py"`, or `--fetch ""` when nothing has to be fetched.
+
 ## Check it
 
 ```powershell

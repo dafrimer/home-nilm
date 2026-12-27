@@ -68,22 +68,38 @@ def correct(est, legs, ids):
 
 
 class Live:
-    def __init__(self, model_path, db_path=store.DB, frames=source.LIVE, publish=None):
-        self.model = Model.load(model_path) if model_path else NoModel()
+    def __init__(self, model_path, db_path=store.DB, frames=source.LIVE, publish=None, watch=None):
         self.db_path, self.frames, self.publish = db_path, frames, publish
+        self.watch = watch  # file to load again whenever it changes
+        self.stamp = _stamp(watch)
+        self.lock = threading.Lock()
+        self.error = None
+        self.counted = None  # energy has been added up to this moment
+        self._use(Model.load(model_path) if model_path else NoModel())
+
+    def _use(self, model):
+        """Start following with this model, from the last hours of recorded power."""
+        self.model = model
         self.window = self.model.window
         self.shown = self.model.shown
         self.ids = [t.key for t in self.shown]
         self.start = None  # unix time of the first column below
         self.mains = np.empty(0, np.float32)
         self.est = np.empty((len(self.ids), 0), np.float32)
-        self.lock = threading.Lock()
-        self.error = None
-        self.counted = None  # energy has been added up to this moment
         self.legs = np.empty((2, 0), np.float32)
         self.others = None  # signatures of loads the model does not know, by id
         self.seen = {}  # id -> what those loads are doing now
         self.extra = (0, {})  # (start, {id: watts per second}) of those loads
+
+    def refresh(self):
+        """Switch to a newly installed model without a restart."""
+        stamp = _stamp(self.watch)
+        if stamp and stamp != self.stamp:
+            model = Model.load(self.watch)
+            with self.lock:
+                self._use(model)
+            self.stamp = stamp
+            print(f"{time.strftime('%Y-%m-%d %H:%M')} Switched to the newly installed model", flush=True)
 
     def step(self, now=None):
         """One update. Returns {id: watts} or None when there is no fresh power."""
@@ -250,10 +266,15 @@ class Live:
         while not stop.is_set():
             begun = time.time()
             try:
+                self.refresh()
                 self.step()
             except Exception as err:  # keep following; the app shows the reason
                 self.error = f"{type(err).__name__}: {err}"
             stop.wait(max(1, EVERY - (time.time() - begun)))
+
+
+def _stamp(path):
+    return path.stat().st_mtime_ns if path and path.exists() else None
 
 
 _open = {"info": None, "files": None}

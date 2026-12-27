@@ -169,11 +169,25 @@ def split(db, id):
 def set_verdict(db, id, start, verdict):
     if verdict not in (None, "right", "wrong"):
         raise ValueError("verdict must be right, wrong or null")
-    n = db.execute("UPDATE run SET verdict=? WHERE appliance_id=? AND abs(start - ?) < 1",
-                   (verdict, id, start)).rowcount
-    if not n:
+    run = db.execute("SELECT start, end, watts FROM run WHERE appliance_id=? AND abs(start - ?) < 1", (id, start)).fetchone()
+    if not run:
         raise KeyError(id)
-    _log(db, id, "verdict", json.dumps({"start": start, "verdict": verdict}))
+    db.execute("UPDATE run SET verdict=? WHERE appliance_id=? AND start=?", (verdict, id, run["start"]))
+    # All of it, because a later model may not find this run again.
+    _log(db, id, "verdict", json.dumps(dict(run) | {"verdict": verdict}))
+
+
+def marks(db):
+    """Every run you called right or wrong, by your latest word: [{id, start, end, watts, verdict}]."""
+    out = []
+    for r in db.execute("SELECT appliance_id, detail FROM answer WHERE action = 'verdict' ORDER BY at"):
+        m = {"id": r["appliance_id"]} | json.loads(r["detail"])
+        if "end" not in m:
+            continue
+        out = [o for o in out if o["id"] != m["id"] or min(o["end"], m["end"]) - max(o["start"], m["start"])
+               < 0.5 * min(o["end"] - o["start"], m["end"] - m["start"])]
+        out += [m] if m["verdict"] else []
+    return out
 
 
 def save_signature(db, id, levels, spread=0.03, minutes=None, trust=1.0):

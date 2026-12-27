@@ -15,7 +15,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from . import data, house, labels
+from . import data, house, labels, store
 from .model import WINDOW, Model, Net, Target, default_device, features, fold
 
 MODELS = data.ROOT / "models"
@@ -33,7 +33,8 @@ class Truth:
     sure: np.ndarray  # False where the label is doubtful and must be ignored
 
 
-def build_truth(history, chosen=APPLIANCES):
+def build_truth(history, chosen=APPLIANCES, marks=()):
+    """What each appliance really used. marks: runs you called right or wrong (store.marks)."""
     jumps = labels.from_jumps(history)
     targets, rows, sures = [], [], []
     for key, (name, ids) in chosen.items():
@@ -53,7 +54,26 @@ def build_truth(history, chosen=APPLIANCES):
         targets.append(Target(key, name, typical, on_watts))
         rows.append(w)
         sures.append(sure)
-    return Truth(targets, np.stack(rows), np.stack(sures))
+    truth = Truth(targets, np.stack(rows), np.stack(sures))
+    for mark in marks:
+        apply_mark(truth, history, mark)
+    return truth
+
+
+def apply_mark(truth, history, mark):
+    """Your word on one run goes over the meter's."""
+    a, b = (int(np.clip(mark[k] - history.start, 0, len(history))) for k in ("start", "end"))
+    mine = [i for i, t in enumerate(truth.targets) if mark["id"] in (t.key, house.PART_OF.get(t.key))]
+    if b <= a or not mine:
+        return
+    if mark["verdict"] == "wrong":
+        truth.watts[mine, a:b], truth.sure[mine, a:b] = 0, True
+    elif not any((truth.watts[i, a:b] > truth.targets[i].on_watts).mean() > 0.3 for i in mine):
+        # The labels missed it. Pauses inside a run are fine, so only a miss is filled in.
+        i = min(mine, key=lambda i: abs(truth.targets[i].scale - mark["watts"]))
+        truth.watts[i, a:b], truth.sure[i, a:b] = mark["watts"], True
+        for edge in (a, b):  # when exactly it switched is less certain
+            truth.sure[i, max(0, edge - 15) : edge + 15] = False
 
 
 def day_index(history, date):
@@ -263,7 +283,9 @@ def main():
         raise SystemExit("No house.toml yet. Run: uv run python -m nilm.setup")
     h = data.load()
     a.validate_from, a.test_from = split(h, a.validate_from, a.test_from)
-    truth = build_truth(h)
+    db = store.connect()
+    truth = build_truth(h, marks=store.marks(db))
+    db.close()
     print(f"labels ready, {len(truth.targets)} appliances", flush=True)
     v, t = day_index(h, a.validate_from), day_index(h, a.test_from)
     print(f"{v / 86400:.0f} days to train, {(t - v) / 86400:.0f} to validate, {(len(h) - t) / 86400:.0f} to test")
@@ -275,7 +297,8 @@ def main():
     print("\nTest days (" + ("used in training!" if a.everything else "never seen") + "):")
     test = report(model, h.mains[t:], cut_truth(truth, t, end), h.start + t)
     MODELS.mkdir(exist_ok=True)
-    model.notes |= {"test": test, "test_from": a.test_from, "everything": a.everything}
+    model.notes |= {"test": test, "test_from": a.test_from, "everything": a.everything,
+                    "seen_until": h.start + (end if a.everything else t)}
     model.save(MODELS / f"{a.name}.pt")
     (MODELS / f"{a.name}.json").write_text(json.dumps(model.notes, indent=1))
 

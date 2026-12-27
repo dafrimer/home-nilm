@@ -127,7 +127,8 @@ summary{cursor:pointer;color:var(--dim)}
 </div>
 
 <div id="tab-devices" class="stack" style="gap:34px" hidden>
-  <section class="stack"><h2>Your devices</h2><div class="devices" id="devices"></div><div><button class="link" id="showHidden"></button></div></section>
+  <section class="stack"><h2>Your devices</h2><div class="devices" id="devices"></div><div><button class="link" id="showHidden"></button></div>
+    <div class="panel stack" id="model" hidden></div></section>
   <section class="stack" id="ask"><div><h2 id="askTitle"></h2><p class="dim">A card turns amber while its load is running, so you can walk around and see what it is.</p></div><div class="cards" id="cards"></div></section>
 </div>
 
@@ -238,6 +239,24 @@ function devices(){
       el('span',{className:'w n',textContent:off?(a.status==='ignored'?'Ignored':'Part of '+low(by(a.merged_into)?.name||'')):on?watts(a.now_watts??a.seen?.watts)+(setting(a)?`, ${low(setting(a))}`:''):a.is_on===false||a.source!=='model'?'Off':'–'}),
       el('small',{className:'n',textContent:t>.005?`${kwh(t)} today${price==null?'':', '+cost(t)}`:a.last?`Last on ${ago(a.last.end)}`:'Not seen running yet'}))}));
   const n=apps.filter(a=>['ignored','merged'].includes(a.status)).length;$('showHidden').hidden=!n;$('showHidden').textContent=hidden?'Hide ignored and merged':`Show ${n} ignored or merged`;
+}
+/* how the trained model is doing: one line, the table on request */
+let health=null,table=false;
+function model(){
+  const m=health,box=$('model');box.hidden=!m||!m.trained;if(box.hidden)return;
+  const c=m.check||{},r=m.retrain||{},name=k=>low(m.names[k]||k),list=ks=>ks.map(name).join(', '),date=t=>new Date(t*1000).toLocaleDateString([],{month:'long',day:'numeric'}),soon=t=>t*1000<Date.now()?'tonight':'around '+date(t);
+  const up=c.unlabelled?.length?c.unlabelled:r.state==='waiting'&&r.unlabelled||[],ask=[
+    m.late&&`New days have not come in ${m.update.good?'since '+date(m.update.good):'yet'}. The step that failed: ${low(m.update.failed||'the nightly update')}.`,
+    up.length&&`Your meter no longer reports ${list(up)}, though it still seems to run. Retraining waits until house.toml names its new device id.`,
+    c.gone?.length&&`Nothing has seen ${list(c.gone)} for a week. If you replaced it, put its new power in house.toml. If it was just not used, ignore this.`,
+    c.worse?.length&&`Recognised less well than before: ${list(c.worse)}.`].filter(Boolean);
+  const check=c.state==='failed'?`The check on ${date(c.at)} failed: ${c.why}`:!c.at?'Not checked on new days yet.':c.state==='early'?'Too few new days to check it on yet.':`Checked on ${date(c.at)} against ${c.days} days it had never seen: ${c.worse.length?'some devices got worse':'as good as when it was installed'}.`;
+  const train={installed:()=>`A new model took over on ${date(r.at)}. It did better on ${r.days} days neither had seen.`,kept:()=>`A new model was tried on ${date(r.at)} and was not clearly better, so the old one stayed.`,undone:()=>`You went back to the earlier model on ${date(r.at)}.`,failed:()=>`Retraining on ${date(r.at)} failed: ${r.why}`}[r.state]?.()||'';
+  const rows=Object.entries(c.appliances||{}).filter(([,x])=>x.ran).sort((a,b)=>b[1].f1-a[1].f1);
+  put(box,el('div',{className:'row apart'},el('h3',{textContent:'How well it knows your devices'}),rows.length?el('button',{className:'link',textContent:table?'Hide scores':'Show scores','aria-expanded':String(table),onclick:()=>{table=!table;model()}}):null),
+    ...ask.map(t=>el('p',{className:'warn',style:'margin:0',textContent:t})),
+    el('p',{className:'dim',textContent:[check,train,m.update.at?`Next check ${soon(m.next.check)}, next retraining ${soon(m.next.retrain)}.`:'The nightly job has not run yet, so nothing is checked by itself.'].filter(Boolean).join(' ')}),
+    table&&rows.length?el('div',{className:'shares'},...rows.map(([k,x])=>el('div',{className:'share'},el('span',{textContent:m.names[k]||k}),el('i',{style:`width:${x.f1*100}%;background:${colour(k)}`}),el('span',{className:'n',textContent:num(x.f1*100)+'%'+(x.before==null?'':`, was ${num(x.before*100)}%`)})))):null);
 }
 const made=new Map();
 function cards(){
@@ -403,11 +422,11 @@ function show(name){
   for(const t of['now','devices','usage'])$('tab-'+t).hidden=t!==name;for(const b of document.querySelectorAll('nav button'))b.dataset.tab===name?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   scrollTo(0,0);if(apps.length)paint(true)}
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.tab);
-function paint(all){if(tab==='now'){bubbles();lately();stats()}cards();if(tab==='devices')devices();if(tab==='usage'){shares();daily();if(all)chart()}}
+function paint(all){if(tab==='now'){bubbles();lately();stats()}cards();if(tab==='devices'){devices();model()}if(tab==='usage'){shares();daily();if(all)chart()}}
 async function load(all){
   if(busy&&!all)return;busy=true;
   try{[stat,apps]=await Promise.all([api('status'),api('appliances')]);if(all||beat%5===0){[feed,sum]=await Promise.all([api('events?hours=24'),api('summary')]);price=sum.price??null}
-    if(all||beat%60===0)use=await api('usage?days=30');beat++;
+    if(all||beat%60===0)[use,health]=await Promise.all([api('usage?days=30'),api('model').catch(()=>null)]);beat++;
     $('problem').hidden=!stat.problem;$('problem').textContent=stat.problem||'';$('ha').textContent='Home Assistant: '+stat.home_assistant;paint(all||!end&&hours<=24&&beat%5===0)
   }catch(e){$('problem').hidden=false;$('problem').textContent='The app is not answering. '+e.message}finally{busy=false}
 }

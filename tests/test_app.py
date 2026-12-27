@@ -212,3 +212,16 @@ def test_summary_and_price(home):
     assert web.get("/api/summary").json()["price"] == 0.18
     assert web.post("/api/price", json={"price": -1}).status_code == 400
     assert len(web.get("/api/meter?seconds=60").json()["watts"]) == 60
+
+
+def test_model_health(home):
+    follower, web, now = home
+    d = web.get("/api/model").json()
+    assert d["trained"] and not d["late"] and d["next"] == {"check": 0, "retrain": 0}
+    db = store.connect(follower.db_path)
+    store.set_setting(db, "upkeep", {"check": {"at": now, "state": "good", "worse": []}})
+    store.set_setting(db, "update", {"at": now, "good": now - 4 * 86400, "failed": "Downloading new days"})
+    db.commit()
+    d = web.get("/api/model").json()
+    assert d["check"]["state"] == "good" and d["late"] and d["next"]["check"] == now + 7 * 86400
+    assert set(web.get("/api/summary").json()) == {"today", "week", "month", "price"}

@@ -18,7 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import build, ha, house, live, source, store, teach, track
+from . import build, ha, house, install, live, source, store, teach, track, upkeep
 
 HERE = Path(__file__).parent
 
@@ -217,6 +217,16 @@ def create(db_path=store.DB, follower=None, bridge=None):
                 "history_from": built[0] if built else None,
                 "home_assistant": bridge.state if bridge else "not set up"}
 
+    @app.get("/api/model")
+    def model():
+        """How the trained model is doing, and what the nightly job did last."""
+        db = store.connect(db_path)
+        kept = store.settings(db)
+        known, last = kept.get("upkeep", {}), kept.get("update", {})
+        names = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM appliance")}
+        return known | {"trained": bool(follower and follower.ids), "names": names, "update": last,
+                        "next": upkeep.planned(known), "late": bool(last) and time.time() - (last.get("good") or 0) > 3 * 86400}
+
     @app.get("/api/meter")
     def meter(seconds: int = 300):
         """Home power per second up to this moment."""
@@ -249,7 +259,7 @@ def create(db_path=store.DB, follower=None, bridge=None):
                                  ("month", now - 30 * 86400, 30 * 86400)):
             (kwh, n), (before, m) = used(begin, now), used(begin - back, now - back)
             out[key] = {"kwh": round(kwh, 2), "before": round(before, 2) if m > 0.9 * n else None}
-        return out | store.settings(db)
+        return out | {"price": store.settings(db).get("price")}
 
     @app.post("/api/price")
     def price(body: Price):
@@ -440,7 +450,7 @@ def main():
     if not model:
         print("No trained model yet: showing live power, loads found by nilm.build and devices you teach.", flush=True)
     bridge = ha.from_env()
-    follower = live.Live(model, frames=a.live, publish=bridge.publish if bridge else None)
+    follower = live.Live(model, frames=a.live, publish=bridge.publish if bridge else None, watch=install.CURRENT)
     uvicorn.run(create(follower=follower, bridge=bridge), host=a.host, port=a.port, log_level="warning")
 
 
